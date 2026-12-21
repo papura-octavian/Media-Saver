@@ -48,7 +48,10 @@ if ((Test-Path $ffmpegPath) -and -not $Force) {
   try {
     $zipPath = Join-Path $tmpDir "ffmpeg.zip"
     Download-File $FfmpegZipUrl $zipPath
-    Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
+    # Not Expand-Archive: when npm is started from PowerShell 7 (as in CI), Windows PowerShell can load the
+    # PowerShell 7 version of that module, which fails here. This .NET call works in both.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, (Join-Path $tmpDir "extracted"))
 
     $ffmpegFound = Get-ChildItem -Path $tmpDir -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
     $ffprobeFound = Get-ChildItem -Path $tmpDir -Recurse -Filter "ffprobe.exe" | Select-Object -First 1
