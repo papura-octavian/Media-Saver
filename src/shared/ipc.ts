@@ -22,14 +22,15 @@ export type IpcApi = {
   getSettings(): Promise<Settings>;
   setSettings(patch: Partial<Settings>): Promise<Settings>;
 
-  // Window controls (custom titlebar)
-  windowMinimize(): Promise<void>;
-  windowToggleMaximize(): Promise<void>;
-  windowClose(): Promise<void>;
-  windowIsMaximized(): Promise<boolean>;
+  // Version number of a newer release, or null when up to date (or offline).
+  checkForUpdate(): Promise<string | null>;
+  openReleasesPage(): Promise<void>;
 
   onEvent(handler: (evt: DownloadEvent) => void): () => void;
 };
 
-
-
+declare global {
+  interface Window {
+    mediaSaver: IpcApi;
+  }
+}

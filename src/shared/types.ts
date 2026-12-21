@@ -14,6 +14,8 @@ export type DownloadOptions = {
   cookiesBrowser?: CookiesBrowser;
   userAgent?: string;
   verbose: boolean;
+  // Leave files that are already in the destination alone; off = download and replace them.
+  skipExisting: boolean;
 };
 
 export type Settings = {
@@ -25,6 +27,19 @@ export type Settings = {
   cookiesBrowser: CookiesBrowser;
   userAgent: string;
   verbose: boolean;
+  skipExisting: boolean;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  destinationDir: '',
+  format: 'mp3',
+  mp3BitrateKbps: 192,
+  youtubeClient: 'default',
+  useCookiesFromBrowser: false,
+  cookiesBrowser: 'chrome',
+  userAgent: '',
+  verbose: false,
+  skipExisting: true
 };
 
 export type ProgressSnapshot = {
@@ -35,14 +50,15 @@ export type ProgressSnapshot = {
   eta?: string; // "00:32"
   itemIndex?: number; // 1-based
   itemCount?: number;
+  // 'checking' while comparing a playlist with the files on disk,
   // 'processing' while FFmpeg merges, converts or embeds after the download itself reached 100%.
-  stage?: 'download' | 'processing';
+  stage?: 'checking' | 'download' | 'processing';
 };
 
 export type JobStatus = 'idle' | 'running' | 'cancelling' | 'cancelled' | 'finished' | 'error';
 
 export type DownloadEvent =
-  | { type: 'status'; status: JobStatus; message?: string }
+  | { type: 'status'; status: JobStatus; message?: string; outputDir?: string }
   | { type: 'log'; level: 'debug' | 'info' | 'warn' | 'error'; message: string }
   | { type: 'progress'; progress: ProgressSnapshot }
   | { type: 'finished' }

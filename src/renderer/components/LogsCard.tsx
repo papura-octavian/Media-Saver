@@ -1,12 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Button, Group, ScrollArea, Stack, Text } from '@mantine/core';
+import React, { memo, useEffect, useRef } from 'react';
+import { Button, Group, Stack, Text } from '@mantine/core';
 import { IconCopy, IconTrash } from '@tabler/icons-react';
 import surface from './SurfaceCard.module.css';
 import styles from './LogsCard.module.css';
 
 export type UiLogLine = { id: string; level: string; message: string };
 
-export function LogsCard(props: {
+// memo: progress updates arrive several times a second and must not re-render hundreds of log lines.
+export const LogsCard = memo(function LogsCard(props: {
   verbose: boolean;
   lines: UiLogLine[];
   onClear?: () => void;
@@ -21,7 +22,7 @@ export function LogsCard(props: {
   }, [props.lines]);
 
   return (
-    <div className={`${surface.card} ${surface.hoverable}`} style={{ borderRadius: 20, padding: 18, height: 320 }}>
+    <div className={`${surface.card} ${styles.card}`}>
       <div className={styles.toolbar}>
         <div>
           <Text fw={700}>Logs</Text>
@@ -30,18 +31,16 @@ export function LogsCard(props: {
           </Text>
         </div>
         <Group gap={8}>
-          <Button leftSection={<IconCopy size={16} />} variant="light" onClick={props.onCopyAll} disabled={!props.onCopyAll}>
+          <Button size="xs" leftSection={<IconCopy size={16} />} variant="light" onClick={props.onCopyAll} disabled={!props.onCopyAll}>
             Copy
           </Button>
-          <Button leftSection={<IconTrash size={16} />} variant="light" onClick={props.onClear} disabled={!props.onClear}>
+          <Button size="xs" leftSection={<IconTrash size={16} />} variant="light" onClick={props.onClear} disabled={!props.onClear}>
             Clear
           </Button>
         </Group>
       </div>
 
-      <div style={{ height: 14 }} />
-
-      <ScrollArea h={250} viewportRef={viewport} offsetScrollbars>
+      <div className={styles.lines} ref={viewport}>
         <Stack gap={6}>
           {props.lines.length === 0 ? (
             <Text size="sm" c="dimmed">
@@ -68,10 +67,7 @@ export function LogsCard(props: {
             ))
           )}
         </Stack>
-      </ScrollArea>
+      </div>
     </div>
   );
-}
-
-
-
+});

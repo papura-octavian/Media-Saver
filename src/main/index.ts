@@ -1,20 +1,48 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, Notification, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { DownloadManager } from './download/DownloadManager';
 import { getSettings, patchSettings } from './settings';
+import { checkForUpdate, RELEASES_PAGE } from './appUpdate';
+import { loadWindowState, trackWindowState } from './windowState';
 import type { IpcChooseFolderResult, IpcChooseTxtResult, IpcStartBatchArgs, IpcStartSingleArgs } from '../shared/ipc';
 import type { DownloadEvent } from '../shared/types';
 
 const isDev = !app.isPackaged;
-const TITLEBAR_HEIGHT = 48;
+const TITLEBAR_HEIGHT = 40; // same as --tb-h in TitleBar.module.css
 
 let mainWindow: BrowserWindow | null = null;
 let downloadManager: DownloadManager | null = null;
 
 function sendToRenderer(evt: DownloadEvent) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  showInTaskbar(mainWindow, evt);
   mainWindow.webContents.send('dm:event', evt);
+}
+
+// Progress on the taskbar icon, and a notification when a job ends while the user is in another window.
+function showInTaskbar(win: BrowserWindow, evt: DownloadEvent) {
+  if (evt.type === 'progress') {
+    const { percent, itemIndex, itemCount } = evt.progress;
+    if (percent == null) return;
+    const done = itemIndex && itemCount ? (itemIndex - 1 + percent / 100) / itemCount : percent / 100;
+    win.setProgressBar(Math.min(1, done));
+    return;
+  }
+  const ended = evt.type === 'error' || (evt.type === 'status' && (evt.status === 'finished' || evt.status === 'cancelled'));
+  if (!ended) return;
+  win.setProgressBar(-1);
+  if (win.isFocused() || (evt.type === 'status' && evt.status === 'cancelled') || !Notification.isSupported()) return;
+  const notification = new Notification({
+    title: evt.type === 'error' ? 'Download failed' : 'Download finished',
+    body: evt.message ?? ''
+  });
+  notification.on('click', () => {
+    if (win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
+  notification.show();
 }
 
 async function createMainWindow() {
@@ -22,16 +50,18 @@ async function createMainWindow() {
     ? path.join(process.cwd(), 'build', 'icon.ico')
     : path.join(process.resourcesPath, 'icon.ico');
 
+  const state = await loadWindowState();
   mainWindow = new BrowserWindow({
-    width: 980,
-    height: 720,
-    minWidth: 860,
-    minHeight: 640,
+    ...state.bounds,
+    minWidth: 380,
+    minHeight: 420,
     backgroundColor: '#0b1020',
     show: false,
     icon: iconPath,
     autoHideMenuBar: true,
-    frame: false, // fully custom titlebar (renderer draws it)
+    // The renderer draws the title bar; Windows draws its own minimize/maximize/close buttons on top of it.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0b1220', symbolColor: '#ffffff', height: TITLEBAR_HEIGHT },
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -39,6 +69,9 @@ async function createMainWindow() {
       preload: path.join(app.getAppPath(), 'dist-electron', 'preload', 'index.cjs')
     }
   });
+
+  if (state.maximized) mainWindow.maximize();
+  trackWindowState(mainWindow);
 
   // Remove the default application menu (File/Edit/View/Window/Help).
   mainWindow.setMenuBarVisibility(false);
@@ -62,21 +95,6 @@ function parseUrlsFromTxt(contents: string): string[] {
 }
 
 async function registerIpc() {
-  ipcMain.handle('win:minimize', async () => {
-    mainWindow?.minimize();
-  });
-  ipcMain.handle('win:toggleMaximize', async () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-  });
-  ipcMain.handle('win:isMaximized', async () => {
-    return !!mainWindow?.isMaximized();
-  });
-  ipcMain.handle('win:close', async () => {
-    mainWindow?.close();
-  });
-
   ipcMain.handle('ui:chooseDestinationFolder', async (): Promise<IpcChooseFolderResult> => {
     const res = await dialog.showOpenDialog(mainWindow!, {
       title: 'Choose destination folder',
@@ -112,8 +130,13 @@ async function registerIpc() {
   });
 
   ipcMain.handle('ui:openFolder', async (_evt, folderPath: string) => {
-    if (folderPath) await shell.openPath(folderPath);
+    // openPath would run an executable, so only folders are allowed.
+    const st = folderPath ? await fs.stat(folderPath).catch(() => null) : null;
+    if (st?.isDirectory()) await shell.openPath(folderPath);
   });
+
+  ipcMain.handle('ui:checkForUpdate', async () => checkForUpdate(app.getVersion()));
+  ipcMain.handle('ui:openReleasesPage', async () => shell.openExternal(RELEASES_PAGE));
 
   ipcMain.handle('ui:getSettings', async () => getSettings());
   ipcMain.handle('ui:setSettings', async (_evt, patch) => patchSettings(patch));

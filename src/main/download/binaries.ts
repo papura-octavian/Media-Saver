@@ -95,13 +95,19 @@ export async function prepareYtDlp(
   const dir = path.join(userDataPath, 'bin');
   const localPath = path.join(dir, 'yt-dlp.exe');
   const stampPath = path.join(dir, 'yt-dlp.last-update');
+  const seedPath = path.join(dir, 'yt-dlp.seed');
 
   try {
     await fs.mkdir(dir, { recursive: true });
 
+    // Starting yt-dlp takes over a second, so versions are compared only when the bundled file has changed.
+    const st = await fs.stat(bundledPath);
+    const seed = `${st.size}:${Math.round(st.mtimeMs)}`;
+    const lastSeed = await fs.readFile(seedPath, 'utf-8').catch(() => '');
+
     if (!(await exists(localPath))) {
       await fs.copyFile(bundledPath, localPath);
-    } else {
+    } else if (lastSeed !== seed) {
       // An app update may ship a newer yt-dlp than the copy we updated earlier (versions are YYYY.MM.DD).
       const [bundled, local] = await Promise.all([run(bundledPath, ['--version'], 20_000), run(localPath, ['--version'], 20_000)]);
       if (local.code !== 0 || (bundled.code === 0 && bundled.out.trim() > local.out.trim())) {
@@ -109,6 +115,8 @@ export async function prepareYtDlp(
         await fs.rm(stampPath, { force: true });
       }
     }
+
+    if (lastSeed !== seed) await fs.writeFile(seedPath, seed, 'utf-8');
 
     const last = Number(await fs.readFile(stampPath, 'utf-8').catch(() => '0'));
     if (Date.now() - last > UPDATE_INTERVAL_MS) {

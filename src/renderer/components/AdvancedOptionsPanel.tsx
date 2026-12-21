@@ -1,5 +1,5 @@
 import React from 'react';
-import { Accordion, Checkbox, Divider, Group, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Accordion, Checkbox, Divider, Group, NativeSelect, Stack, Text, TextInput } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import type { Settings } from '@shared/types';
 
@@ -18,23 +18,21 @@ export function AdvancedOptionsPanel(props: {
           background: 'rgba(255,255,255,0.03)',
           border: '1px solid rgba(255,255,255,0.08)'
         },
-        control: { paddingTop: 14, paddingBottom: 14 },
-        panel: { paddingBottom: 14 }
+        label: { paddingTop: 8, paddingBottom: 8 },
+        content: { paddingBottom: 14 }
       }}
       transitionDuration={200}
       chevron={<IconChevronDown size={16} />}
     >
       <Accordion.Item value="advanced">
         <Accordion.Control>
-          <Group justify="space-between" wrap="nowrap">
-            <div>
-              <Title order={5} style={{ margin: 0 }}>
-                Advanced
-              </Title>
-              <Text size="sm" c="dimmed">
-                Client, cookies, user-agent, verbosity
-              </Text>
-            </div>
+          <Group gap={10} wrap="nowrap">
+            <Text size="sm" fw={650}>
+              Advanced
+            </Text>
+            <Text size="xs" c="dimmed" truncate>
+              Client, cookies, user-agent, verbosity
+            </Text>
           </Group>
         </Accordion.Control>
         <Accordion.Panel>

@@ -2,10 +2,10 @@ import React from 'react';
 import {
   ActionIcon,
   Button,
+  Checkbox,
   Group,
   NativeSelect,
   SegmentedControl,
-  Stack,
   Text,
   TextInput,
   Tooltip
@@ -41,73 +41,55 @@ export function ActionCard(props: {
   const canStartSingle = !props.busy && props.url.trim().length > 0 && !!s.destinationDir;
   const canStartBatch = !props.busy && !!props.batchFile && !!s.destinationDir;
 
+  const single = props.mode === 'single';
+
   return (
-    <div className={`${surface.card} ${surface.hoverable}`} style={{ borderRadius: 20, padding: 18 }}>
+    <div className={surface.card}>
       <div className={styles.grid}>
-        <div className={styles.topRow}>
-          <div>
+        <div className={styles.row}>
+          <div className={styles.path}>
             <Text size="sm" fw={650}>
               Destination
             </Text>
-            <Text size="sm" c="dimmed" style={{ wordBreak: 'break-all', marginTop: 4 }}>
-              {s.destinationDir || 'Choose a folder to save downloads'}
+            <Text size="sm" c={props.destError ? 'red' : 'dimmed'} truncate title={s.destinationDir}>
+              {props.destError || s.destinationDir || 'Choose a folder to save downloads'}
             </Text>
-            {props.destError ? (
-              <Text size="sm" c="red" mt={6}>
-                {props.destError}
-              </Text>
-            ) : null}
           </div>
-          <Button
-            className={styles.press}
-            leftSection={<IconFolder size={16} />}
-            variant="light"
-            onClick={props.onChooseDestination}
-            disabled={props.busy}
-          >
+          <Button size="xs" leftSection={<IconFolder size={16} />} variant="light" onClick={props.onChooseDestination} disabled={props.busy}>
             Choose folder
           </Button>
         </div>
 
-        <div>
-          <Group justify="space-between" align="flex-end">
-            <Text size="sm" fw={650}>
-              Download mode
-            </Text>
-            <div className={styles.modeShell}>
-              <SegmentedControl
-                size="sm"
-                radius="xl"
-                value={props.mode}
-                onChange={(v) => props.onModeChange(v as Mode)}
-                data={[
-                  { value: 'single', label: 'Single' },
-                  { value: 'batch', label: 'Batch' }
-                ]}
-                styles={{
-                  root: { background: 'transparent' },
-                  indicator: {
-                    background: 'rgba(76,125,255,0.18)',
-                    border: '1px solid rgba(76,125,255,0.28)'
-                  },
-                  label: { fontWeight: 650 }
-                }}
-                disabled={props.busy}
-              />
-            </div>
-          </Group>
-          <Text size="sm" c="dimmed" mt={6}>
-            {props.mode === 'single'
+        <div className={styles.row}>
+          <Text size="sm" c="dimmed" className={styles.path} truncate title={single ? undefined : props.batchFile?.filePath}>
+            {single
               ? 'Paste a video or playlist link.'
               : props.batchFile
-                ? `Loaded: ${props.batchFile.urls.length} URLs`
+                ? `${props.batchFile.urls.length} links from ${props.batchFile.filePath}`
                 : 'Choose a TXT file (one URL per line).'}
           </Text>
+          <SegmentedControl
+            size="xs"
+            radius="xl"
+            aria-label="Download mode"
+            value={props.mode}
+            onChange={(v) => props.onModeChange(v as Mode)}
+            data={[
+              { value: 'single', label: 'Single' },
+              { value: 'batch', label: 'Batch' }
+            ]}
+            styles={{
+              root: { background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.09)' },
+              indicator: { background: 'rgba(76,125,255,0.18)', border: '1px solid rgba(76,125,255,0.28)' },
+              label: { fontWeight: 650 }
+            }}
+            disabled={props.busy}
+          />
         </div>
 
-        {props.mode === 'single' ? (
+        {single ? (
           <TextInput
-            label="YouTube URL"
+            aria-label="YouTube URL"
             placeholder="https://www.youtube.com/watch?v=..."
             value={props.url}
             onChange={(e) => props.onUrlChange(e.currentTarget.value)}
@@ -118,50 +100,16 @@ export function ActionCard(props: {
             error={props.urlError ?? undefined}
             rightSection={
               <Tooltip label="Paste from clipboard" openDelay={450}>
-                <ActionIcon
-                  variant="subtle"
-                  color="blue"
-                  onClick={props.onPasteUrl}
-                  disabled={props.busy}
-                  aria-label="Paste URL"
-                >
+                <ActionIcon variant="subtle" color="blue" onClick={props.onPasteUrl} disabled={props.busy} aria-label="Paste URL">
                   <IconClipboard size={16} />
                 </ActionIcon>
               </Tooltip>
             }
             rightSectionWidth={44}
-            description={!props.url.trim() ? 'Paste a link to begin.' : undefined}
           />
-        ) : (
-          <Stack gap={10}>
-            <Group justify="space-between" wrap="wrap">
-              <Button
-                className={styles.press}
-                leftSection={<IconUpload size={16} />}
-                variant="light"
-                onClick={props.onChooseTxt}
-                disabled={props.busy}
-              >
-                Choose TXT
-              </Button>
-              <Button
-                className={`${styles.press} ${styles.btnPrimary}`}
-                leftSection={<IconPlayerPlay size={16} />}
-                onClick={props.onStartBatch}
-                disabled={!canStartBatch}
-              >
-                Start batch
-              </Button>
-            </Group>
-            {props.batchFile ? (
-              <Text size="sm" c="dimmed" style={{ wordBreak: 'break-all' }}>
-                {props.batchFile.filePath}
-              </Text>
-            ) : null}
-          </Stack>
-        )}
+        ) : null}
 
-        <Group grow>
+        <div className={styles.fields}>
           <NativeSelect
             label="Format"
             value={s.format}
@@ -187,38 +135,35 @@ export function ActionCard(props: {
               ]}
               disabled={props.busy}
             />
-          ) : (
-            <div />
-          )}
-        </Group>
+          ) : null}
+          <div className={styles.check}>
+            <Checkbox
+              size="sm"
+              label="Skip already downloaded"
+              checked={s.skipExisting}
+              onChange={(e) => props.onPatchSettings({ skipExisting: e.currentTarget.checked })}
+              disabled={props.busy}
+            />
+          </div>
+        </div>
 
         <AdvancedOptionsPanel settings={s} busy={props.busy} onPatch={props.onPatchSettings} />
 
-        <div className={styles.ctaRow}>
+        <div className={`${styles.row} ${styles.wrap}`}>
           <Group gap={10}>
             <Button
-              className={`${styles.press} ${styles.btnPrimary}`}
+              className={styles.btnPrimary}
               leftSection={<IconPlayerPlay size={16} />}
-              onClick={props.onStartSingle}
-              disabled={!canStartSingle || props.mode !== 'single'}
+              onClick={single ? props.onStartSingle : props.onStartBatch}
+              disabled={single ? !canStartSingle : !canStartBatch}
             >
-              Start (single)
+              {single ? 'Start' : 'Start batch'}
             </Button>
-            {props.mode === 'single' ? (
-              <Button className={styles.press} leftSection={<IconUpload size={16} />} variant="light" onClick={props.onChooseTxt} disabled={props.busy}>
-                Choose TXT
-              </Button>
-            ) : null}
+            <Button leftSection={<IconUpload size={16} />} variant="light" onClick={props.onChooseTxt} disabled={props.busy}>
+              Choose TXT
+            </Button>
           </Group>
-
-          <Button
-            className={styles.press}
-            leftSection={<IconSquare size={16} />}
-            color="red"
-            variant="light"
-            onClick={props.onCancel}
-            disabled={!props.busy}
-          >
+          <Button leftSection={<IconSquare size={16} />} color="red" variant="light" onClick={props.onCancel} disabled={!props.busy}>
             Cancel
           </Button>
         </div>
@@ -226,6 +171,3 @@ export function ActionCard(props: {
     </div>
   );
 }
-
-
-

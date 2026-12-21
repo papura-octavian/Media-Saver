@@ -1,26 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AppShell,
-  Stack,
-  Transition
-} from '@mantine/core';
-import type { DownloadEvent, JobStatus, ProgressSnapshot, Settings } from '@shared/types';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_SETTINGS, type DownloadEvent, type JobStatus, type ProgressSnapshot, type Settings } from '@shared/types';
 import { TitleBar } from './components/TitleBar';
 import { ActionCard, type Mode } from './components/ActionCard';
 import { ProgressCard } from './components/ProgressCard';
 import { LogsCard, type UiLogLine } from './components/LogsCard';
 import styles from './AppShellLayout.module.css';
-
-const defaultSettings: Settings = {
-  destinationDir: '',
-  format: 'mp3',
-  mp3BitrateKbps: 192,
-  youtubeClient: 'default',
-  useCookiesFromBrowser: false,
-  cookiesBrowser: 'chrome',
-  userAgent: '',
-  verbose: false
-};
 
 // Long playlists produce thousands of lines; keeping them all makes every update re-render a huge list.
 const MAX_LOG_LINES = 500;
@@ -34,7 +18,7 @@ function appendLog(lines: UiLogLine[], level: string, message: string): UiLogLin
 
 export function App() {
   const api = window.mediaSaver;
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   const [url, setUrl] = useState('');
   const [batchLabel, setBatchLabel] = useState<string | null>(null);
@@ -42,6 +26,8 @@ export function App() {
   const [mode, setMode] = useState<Mode>('single');
   const [status, setStatus] = useState<JobStatus>('idle');
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const [outputDir, setOutputDir] = useState<string | null>(null);
+  const [update, setUpdate] = useState<string | null>(null);
   const [progress, setProgress] = useState<ProgressSnapshot>({});
   const [logs, setLogs] = useState<UiLogLine[]>([]);
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -54,15 +40,19 @@ export function App() {
   const verbose = settings.verbose;
 
   useEffect(() => {
-    api.getSettings().then(setSettings).catch(() => setSettings(defaultSettings));
-  }, []);
+    api.getSettings().then(setSettings).catch(() => setSettings(DEFAULT_SETTINGS));
+    api.checkForUpdate().then(setUpdate).catch(() => {});
+  }, [api]);
 
   useEffect(() => {
     return api.onEvent((evt: DownloadEvent) => {
       if (evt.type === 'status') {
         setStatus(evt.status);
         if (evt.message) log('info', evt.message);
-        if (evt.status === 'finished') setDoneMessage(evt.message ?? null);
+        if (evt.status === 'finished') {
+          setDoneMessage(evt.message ?? null);
+          setOutputDir(evt.outputDir ?? null);
+        }
         if (evt.status === 'running') {
           setProgressPulse(true);
           setTimeout(() => setProgressPulse(false), 1000);
@@ -108,15 +98,19 @@ export function App() {
   }
 
   async function pasteUrl() {
-    const clip = await navigator.clipboard?.readText();
-    if (clip != null) setUrl(clip.trim());
-    setUrlError(null);
+    try {
+      setUrl((await navigator.clipboard.readText()).trim());
+      setUrlError(null);
+    } catch {
+      setUrlError('Could not read the clipboard. Press Ctrl+V in the field instead.');
+    }
   }
 
   function resetRun() {
     setLogs([]);
     setProgress({});
     setDoneMessage(null);
+    setOutputDir(null);
     lastErrorRef.current = null;
   }
 
@@ -191,81 +185,60 @@ export function App() {
     }
   }
 
-  async function copyAllLogs() {
+  const copyAllLogs = useCallback(async () => {
     const text = filteredLogs.map((l) => `[${l.level.toUpperCase()}] ${l.message}`).join('\n');
     try {
       await navigator.clipboard?.writeText(text);
     } catch {
       // ignore
     }
-  }
+  }, [filteredLogs]);
 
-  function clearLogs() {
-    setLogs([]);
-  }
+  const clearLogs = useCallback(() => setLogs([]), []);
+
+  const folderToOpen = outputDir ?? settings.destinationDir;
 
   return (
-    <AppShell
-      className={styles.root}
-      padding={0}
-      styles={{
-        main: {
-          height: '100vh',
-          padding: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          minHeight: 0
-        }
-      }}
-    >
-      <AppShell.Main>
-        <TitleBar status={status} batchLabel={batchLabel} />
-        <div className={styles.content}>
-          <Transition mounted transition="pop" duration={200} timingFunction="ease">
-            {(tStyles) => (
-              <div className={styles.page} style={tStyles}>
-                <Stack gap={16}>
-                  <ActionCard
-                    settings={settings}
-                    busy={busy}
-                    url={url}
-                    mode={mode}
-                    batchFile={batchFile}
-                    urlError={urlError}
-                    destError={destError}
-                    onModeChange={(m) => setMode(m)}
-                    onUrlChange={(v) => {
-                      setUrl(v);
-                      setUrlError(null);
-                    }}
-                    onPatchSettings={updateSettings}
-                    onChooseDestination={chooseDestination}
-                    onPasteUrl={pasteUrl}
-                    onStartSingle={startSingle}
-                    onChooseTxt={chooseTxt}
-                    onStartBatch={startBatch}
-                    onCancel={cancel}
-                  />
-
-                  <div className={styles.grid2}>
-                    <ProgressCard
-                      status={status}
-                      progress={progress}
-                      pulse={progressPulse}
-                      destinationDir={settings.destinationDir}
-                      doneMessage={doneMessage}
-                      errorSummary={lastErrorRef.current}
-                      onCopyErrorDetails={status === 'error' ? copyErrorDetails : undefined}
-                      onOpenFolder={settings.destinationDir ? () => api.openFolder(settings.destinationDir) : undefined}
-                    />
-                    <LogsCard verbose={verbose} lines={filteredLogs} onClear={clearLogs} onCopyAll={copyAllLogs} />
-                  </div>
-                </Stack>
-              </div>
-            )}
-          </Transition>
-        </div>
-      </AppShell.Main>
-    </AppShell>
+    <div className={styles.root}>
+      <TitleBar status={status} batchLabel={batchLabel} update={update} />
+      <div className={styles.content}>
+        <main className={styles.page}>
+          <ActionCard
+            settings={settings}
+            busy={busy}
+            url={url}
+            mode={mode}
+            batchFile={batchFile}
+            urlError={urlError}
+            destError={destError}
+            onModeChange={setMode}
+            onUrlChange={(v) => {
+              setUrl(v);
+              setUrlError(null);
+            }}
+            onPatchSettings={updateSettings}
+            onChooseDestination={chooseDestination}
+            onPasteUrl={pasteUrl}
+            onStartSingle={startSingle}
+            onChooseTxt={chooseTxt}
+            onStartBatch={startBatch}
+            onCancel={cancel}
+          />
+          <div className={styles.grid2}>
+            <ProgressCard
+              status={status}
+              progress={progress}
+              pulse={progressPulse}
+              folder={folderToOpen}
+              doneMessage={doneMessage}
+              errorSummary={lastErrorRef.current}
+              onCopyErrorDetails={status === 'error' ? copyErrorDetails : undefined}
+              onOpenFolder={folderToOpen ? () => api.openFolder(folderToOpen) : undefined}
+            />
+            <LogsCard verbose={verbose} lines={filteredLogs} onClear={clearLogs} onCopyAll={copyAllLogs} />
+          </div>
+        </main>
+      </div>
+    </div>
   );
 }

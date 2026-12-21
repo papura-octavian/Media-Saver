@@ -1,12 +1,12 @@
 import type { ProgressSnapshot } from '../../shared/types';
 
-// Every line we care about comes from our own --print / --progress-template arguments (see worker.ts),
+// Every line we care about comes from our own --print / --progress-template arguments (see ytdlpArgs.ts),
 // so the format is fixed instead of scraped from yt-dlp's human-readable output.
 export type ParsedLine =
-  | { kind: 'item'; title: string; playlistIndex?: number; playlistCount?: number }
-  | { kind: 'progress'; progress: Partial<ProgressSnapshot>; tmpFile?: string }
+  | { kind: 'item'; id: string; title: string; filePath: string }
+  | { kind: 'progress'; progress: Partial<ProgressSnapshot> }
   | { kind: 'postprocess'; name: string; status: string }
-  | { kind: 'saved'; filePath: string };
+  | { kind: 'saved'; id: string; filePath: string };
 
 function num(v: string | undefined): number | undefined {
   if (v == null || v === '' || v === 'NA' || v === 'None') return undefined;
@@ -33,7 +33,7 @@ export function parseLine(line: string): ParsedLine | null {
   const l = line.trim();
 
   if (l.startsWith('[dl] ')) {
-    const [done, total, estimate, speed, eta, tmpFile] = l.slice(5).split('|');
+    const [done, total, estimate, speed, eta] = l.slice(5).split('|');
     const doneBytes = num(done);
     const totalBytes = num(total) ?? num(estimate);
     const speedBps = num(speed);
@@ -45,14 +45,12 @@ export function parseLine(line: string): ParsedLine | null {
       progress.etaSeconds = etaSec;
       progress.eta = formatEta(etaSec);
     }
-    return { kind: 'progress', progress, tmpFile: tmpFile && tmpFile !== 'NA' ? tmpFile : undefined };
+    return { kind: 'progress', progress };
   }
 
   if (l.startsWith('[item] ')) {
-    const rest = l.slice(7);
-    const m = rest.match(/^(\d*)\/(\d*) (.*)$/);
-    if (!m) return { kind: 'item', title: rest };
-    return { kind: 'item', title: m[3]!.trim(), playlistIndex: num(m[1]), playlistCount: num(m[2]) };
+    const [id = '', title = '', filePath = ''] = l.slice(7).split('\t');
+    return { kind: 'item', id, title, filePath };
   }
 
   if (l.startsWith('[pp] ')) {
@@ -61,7 +59,9 @@ export function parseLine(line: string): ParsedLine | null {
   }
 
   if (l.startsWith('[saved] ')) {
-    return { kind: 'saved', filePath: l.slice(8).trim() };
+    const rest = l.slice(8);
+    const sep = rest.indexOf('|');
+    return { kind: 'saved', id: rest.slice(0, sep), filePath: rest.slice(sep + 1).trim() };
   }
 
   return null;
