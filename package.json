@@ -1,7 +1,7 @@
 {
   "name": "media-saver",
   "productName": "Media Saver",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SkipIt - Media Saver (YouTube Downloader) - Electron + React (Windows-first)",
   "main": "dist-electron/main/index.cjs",
   "author": "SkipIt",
@@ -16,6 +16,8 @@
     "build": "npm run build:renderer && npm run build:electron",
     "build:renderer": "vite build --config vite.renderer.config.ts",
     "build:electron": "tsup --config tsup.config.ts",
+    "typecheck": "tsc -p tsconfig.main.json && tsc -p tsconfig.renderer.json",
+    "test": "node --test \"src/**/*.test.ts\"",
     "dist": "npm run prepare:bin && npm run build && electron-builder --config electron-builder.yml --publish never"
   },
   "dependencies": {

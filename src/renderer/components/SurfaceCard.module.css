@@ -2,22 +2,9 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
-}
-
-.hoverable {
-  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
-}
-
-.hoverable:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.raised {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: calc(16px * var(--mantine-scale));
+  min-width: 0;
 }
 
 .pulse {
@@ -37,15 +24,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hoverable {
-    transition: none;
-  }
-  .hoverable:hover {
-    transform: none;
-  }
   .pulse {
     animation: none;
   }
 }
-
-

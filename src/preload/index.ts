@@ -14,10 +14,8 @@ const api: IpcApi = {
   getSettings: () => ipcRenderer.invoke('ui:getSettings') as Promise<Settings>,
   setSettings: (patch: Partial<Settings>) => ipcRenderer.invoke('ui:setSettings', patch) as Promise<Settings>,
 
-  windowMinimize: () => ipcRenderer.invoke('win:minimize') as Promise<void>,
-  windowToggleMaximize: () => ipcRenderer.invoke('win:toggleMaximize') as Promise<void>,
-  windowClose: () => ipcRenderer.invoke('win:close') as Promise<void>,
-  windowIsMaximized: () => ipcRenderer.invoke('win:isMaximized') as Promise<boolean>,
+  checkForUpdate: () => ipcRenderer.invoke('ui:checkForUpdate') as Promise<string | null>,
+  openReleasesPage: () => ipcRenderer.invoke('ui:openReleasesPage') as Promise<void>,
 
   onEvent: (handler: (evt: DownloadEvent) => void) => {
     const listener = (_: unknown, evt: DownloadEvent) => handler(evt);
@@ -27,12 +25,3 @@ const api: IpcApi = {
 };
 
 contextBridge.exposeInMainWorld('mediaSaver', api);
-
-declare global {
-  interface Window {
-    mediaSaver: IpcApi;
-  }
-}
-
-
-

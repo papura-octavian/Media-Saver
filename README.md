@@ -14,21 +14,30 @@ Media Saver is a Windows-first desktop app (Electron + React) that downloads You
   - Batch from TXT (one URL per line; ignores empty lines and lines starting with `#`)
   - Playlist support: creates `destination/<playlist title>/` automatically; unavailable entries are skipped
   - Batch keeps going when one link fails and reports which ones did
+- **Skip already downloaded** (on by default)
+  - Run a playlist again after adding songs to it and only the new ones are downloaded
+  - Files are recognised by the YouTube id stored in their tags, so renaming them is fine and files saved by older versions count too
+  - Deleted a file? It is downloaded again. Turn the option off to download and replace everything
+  - Two different videos with the same title are both kept
 - **Formats**
   - MP3 (128 / 192 / 256 / 320 kbps)
   - MP4 (prefers best quality and 1080p when available)
 - **Advanced**
   - YouTube client selection: automatic (recommended) / web / tv / ios / android
+  - If YouTube blocks the selected client, the download is retried with the automatic one
   - Optional cookies from browser: chrome / edge / firefox / brave
   - Optional User-Agent override
   - Verbose logs toggle
 - **UX**
-  - Progress: percent, title, speed, ETA, batch indicator
+  - Progress: percent, title, speed, ETA, batch indicator, also on the taskbar icon
+  - Windows notification when a job ends while you are in another window
+  - Resizable down to about 400x430; the interface scales to fit, and size and position are remembered
   - Console logs with copy/clear
   - Cancel current job (removes the half-downloaded files); closing the app also stops yt-dlp
 - **Stays working**
   - yt-dlp updates itself in the background (at most once a day), since YouTube changes often
   - Uses the bundled Electron runtime as the JavaScript runtime yt-dlp now needs for YouTube
+  - Shows an "Update" button in the title bar when a newer release exists on GitHub
 - **Local-only settings**
   - Remembers destination and options (format, bitrate, client, cookies, UA, verbose)
 
@@ -58,6 +67,8 @@ npm run prepare:bin
 npm run dev
 ```
 
+Checks: `npm run typecheck` and `npm test` (the tests need Node.js 22.18+).
+
 ### Build / Release (Windows installer)
 This repo uses `electron-builder` (see `electron-builder.yml`).
 
@@ -73,7 +84,7 @@ Settings are stored locally in your OS user data folder as `settings.json`:
 - Destination folder
 - Last selected format/bitrate/client/cookies/browser/verbose/user-agent
 
-The app does not upload or sync settings anywhere.
+The app does not upload or sync settings anywhere. On start it reads the public GitHub release list to see if there is a newer version.
 Typical locations:
 - Windows: `%APPDATA%/Media Saver/settings.json` (exact path depends on Electron userData)
 
@@ -105,7 +116,8 @@ This project is designed for **Option 1: bundle binaries in releases** (recommen
 - Disable cookies if not needed.
 
 **Extraction/client issues**
-- Try switching the YouTube client (android/web/ios/tv).
+- "Requested format is not available": set the client to Automatic in Advanced and make sure you have the latest release.
+- Otherwise try another YouTube client (android/web/ios/tv).
 
 ### Legal / Notices
 See:

@@ -1,16 +1,15 @@
 import React from 'react';
 import { Button, Group, Progress, Stack, Text } from '@mantine/core';
 import { IconCheck, IconCopy, IconExclamationCircle, IconFolderOpen } from '@tabler/icons-react';
-import type { ProgressSnapshot } from '@shared/types';
+import type { JobStatus, ProgressSnapshot } from '@shared/types';
 import surface from './SurfaceCard.module.css';
 import styles from './ProgressCard.module.css';
-import type { UiStatus } from './StatusPill';
 
 export function ProgressCard(props: {
-  status: UiStatus;
+  status: JobStatus;
   progress: ProgressSnapshot;
   pulse: boolean;
-  destinationDir: string;
+  folder: string;
   doneMessage?: string | null;
   errorSummary?: string | null;
   onCopyErrorDetails?: () => void;
@@ -25,17 +24,20 @@ export function ProgressCard(props: {
   const showError = props.status === 'error';
   const processing = props.status === 'running' && props.progress.stage === 'processing';
 
+  const checking = props.status === 'running' && props.progress.stage === 'checking';
+
   return (
     <div
-      className={`${surface.card} ${surface.hoverable} ${props.pulse ? surface.pulse : ''} ${showDone ? styles.ok : ''} ${showError ? styles.err : ''}`}
-      style={{ borderRadius: 20, padding: 18 }}
+      className={`${surface.card} ${props.pulse ? surface.pulse : ''} ${showDone ? styles.ok : ''} ${showError ? styles.err : ''}`}
     >
       <Stack gap={10}>
         <Group justify="space-between" align="flex-start">
           <div>
             <Text fw={700}>Progress</Text>
             <Text size="sm" c="dimmed">
-              {processing
+              {checking
+                ? 'Checking what is already downloaded…'
+                : processing
                 ? 'Converting…'
                 : props.status === 'running'
                   ? 'Downloading…'
@@ -56,10 +58,10 @@ export function ProgressCard(props: {
           </Text>
         </Group>
 
-        <Progress value={percent} radius="xl" size="md" animated={processing} striped={processing} />
+        <Progress value={checking ? 100 : percent} radius="xl" size="md" animated={processing || checking} striped={processing || checking} />
 
         <div className={styles.metaRow}>
-          <div className={styles.titleLine} style={{ flex: 1, minWidth: 220 }}>
+          <div className={styles.titleLine} >
             {title ? `Title: ${title}` : 'Title: —'}
           </div>
           <div className={styles.stat}>
@@ -68,12 +70,12 @@ export function ProgressCard(props: {
         </div>
 
         {showDone ? (
-          <Group gap={10} mt={6} justify="space-between" wrap="nowrap">
+          <Group gap={10} mt={6} justify="space-between">
             <Group gap={10} wrap="nowrap" style={{ minWidth: 0 }}>
               <IconCheck size={16} color="rgba(58,208,139,0.95)" style={{ flexShrink: 0 }} />
               <Text size="sm" c="dimmed" style={{ minWidth: 0 }}>
                 {props.doneMessage ?? 'Saved.'} Folder:{' '}
-                <span style={{ color: 'rgba(255,255,255,0.82)', wordBreak: 'break-all' }}>{props.destinationDir || 'destination folder'}</span>
+                <span style={{ color: 'rgba(255,255,255,0.82)', wordBreak: 'break-all' }}>{props.folder || 'destination folder'}</span>
               </Text>
             </Group>
             {props.onOpenFolder ? (
@@ -86,9 +88,9 @@ export function ProgressCard(props: {
 
         {showError ? (
           <Stack gap={8} mt={6}>
-            <Group gap={10} align="flex-start">
-              <IconExclamationCircle size={16} color="rgba(255,77,77,0.95)" style={{ marginTop: 2 }} />
-              <div>
+            <Group gap={10} align="flex-start" wrap="nowrap">
+              <IconExclamationCircle size={16} color="rgba(255,77,77,0.95)" style={{ marginTop: 2, flexShrink: 0 }} />
+              <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 <Text size="sm" fw={650}>
                   Something went wrong
                 </Text>

@@ -1,18 +1,7 @@
 import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Settings } from '../shared/types';
-
-const DEFAULT_SETTINGS: Settings = {
-  destinationDir: '',
-  format: 'mp3',
-  mp3BitrateKbps: 192,
-  youtubeClient: 'default',
-  useCookiesFromBrowser: false,
-  cookiesBrowser: 'chrome',
-  userAgent: '',
-  verbose: false
-};
+import { DEFAULT_SETTINGS, type Settings } from '../shared/types';
 
 // Bump when a stored value needs migrating (see readSettingsFile).
 const SETTINGS_VERSION = 2;

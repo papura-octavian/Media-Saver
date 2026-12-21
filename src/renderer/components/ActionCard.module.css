@@ -1,49 +1,39 @@
 .grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(12px * var(--mantine-scale));
 }
 
-.topRow {
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+}
+
+.fields {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
   align-items: end;
 }
 
-.ctaRow {
+/* Centered on the height of the select next to it. */
+.check {
+  min-height: calc(36px * var(--mantine-scale));
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: center;
 }
 
 .btnPrimary {
   box-shadow: 0 10px 30px rgba(76, 125, 255, 0.25);
 }
-
-.press {
-  transition: transform 120ms ease;
-}
-
-.press:active {
-  transform: scale(0.98);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .press {
-    transition: none;
-  }
-  .press:active {
-    transform: none;
-  }
-}
-
-.modeShell {
-  border-radius: 999px;
-  padding: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(255, 255, 255, 0.035);
-}
-
-

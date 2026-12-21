@@ -1,9 +1,9 @@
 :root {
   /* CSS variables keep the look consistent and easy to tune */
-  --tb-h: 48px;
+  --tb-h: 40px; /* same as TITLEBAR_HEIGHT in src/main/index.ts */
   --tb-left: #07122a;      /* deep navy */
   --tb-mid: #0b1220;       /* graphite */
-  --tb-right: #060812;     /* near-black */
+  --tb-right: #0b1220;     /* must match titleBarOverlay.color in src/main/index.ts */
   --tb-text: #e5e7eb;      /* soft white */
   --tb-accent: rgba(76, 125, 255, 0.55); /* subtle blue accent */
   --tb-glow: rgba(76, 125, 255, 0.18);   /* diffused glow */
@@ -14,7 +14,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  flex-shrink: 0;
+  gap: 10px;
+  /* Windows draws minimize/maximize/close over the right end; env() tells how much room they take. */
+  padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 10px) 0 12px;
 
   /* Why gradient: gives depth and "premium" feel without being flashy */
   background: linear-gradient(90deg, var(--tb-left) 0%, var(--tb-mid) 55%, var(--tb-right) 100%);
@@ -68,7 +71,8 @@
 .right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 
 /* Compact status chip: calm, minimal, no extra subtitle like "Media Saver" */
@@ -77,7 +81,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
+  padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.10);
   background: rgba(255,255,255,0.04);
@@ -127,51 +131,27 @@
   box-shadow: 0 0 0 3px rgba(255, 120, 120, 0.12), 0 0 14px rgba(255, 120, 120, 0.18);
 }
 
-/* Buttons must be non-draggable */
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.update {
   -webkit-app-region: no-drag;
-}
-
-.btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px; /* rounded-square, soft corners */
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.04);
-  display: grid;
-  place-items: center;
-  color: rgba(229,231,235,0.85);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(62, 232, 181, 0.45);
+  background: rgba(62, 232, 181, 0.12);
+  color: #9ff5da;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
-
-  /* Hover transitions: crisp but calm */
-  transition: box-shadow 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out, transform 140ms ease-out;
 }
 
-.btn:hover {
-  border-color: rgba(255,255,255,0.16);
-  background: rgba(255,255,255,0.06);
-  box-shadow: 0 0 0 3px var(--tb-glow), 0 10px 26px rgba(0,0,0,0.35);
+.update:hover {
+  background: rgba(62, 232, 181, 0.2);
 }
 
-.btn:active {
-  transform: translateY(0.5px) scale(0.98);
-}
-
-/* Close: slightly more saturated glow on hover (not red by default) */
-.btnClose:hover {
-  box-shadow: 0 0 0 3px rgba(120, 180, 255, 0.20), 0 12px 30px rgba(0,0,0,0.38);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: none;
-  }
-  .btn:active {
-    transform: none;
+@media (max-width: 560px) {
+  .title,
+  .statusSub {
+    display: none;
   }
 }
-
-

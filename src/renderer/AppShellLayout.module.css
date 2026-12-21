@@ -1,36 +1,38 @@
 .root {
   height: 100vh;
   overflow: hidden;
-  position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 0; /* critical: allows children to scroll in flex layouts */
 }
 
 .content {
   flex: 1;
-  overflow: auto;
-  padding: 20px;
   min-height: 0; /* critical: enables scrolling when content overflows */
+  overflow: auto;
+  padding: calc(14px * var(--mantine-scale));
 }
 
+/* At least as tall as the window, so the bottom cards use the free space instead of a fixed height. */
 .page {
   max-width: 1060px;
+  min-height: 100%;
   margin: 0 auto;
-  padding-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: calc(12px * var(--mantine-scale));
 }
 
 .grid2 {
+  flex: 1;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(calc(170px * var(--mantine-scale)), 1fr);
+  gap: calc(12px * var(--mantine-scale));
 }
 
-@media (min-width: 980px) {
+@media (min-width: 600px) {
   .grid2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(calc(170px * var(--mantine-scale)), 1fr);
   }
 }
-
-
-

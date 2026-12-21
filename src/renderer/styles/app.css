@@ -2,6 +2,20 @@
   color-scheme: dark;
 }
 
+/* Small window or low resolution: shrink the whole interface before resorting to a scrollbar.
+   Every Mantine size is multiplied by --mantine-scale. "html:root" outranks Mantine's own ":root" default. */
+@media (max-height: 640px) {
+  html:root {
+    --mantine-scale: 0.88;
+  }
+}
+
+@media (max-height: 560px), (max-width: 599px) and (max-height: 700px) {
+  html:root {
+    --mantine-scale: 0.78;
+  }
+}
+
 html,
 body {
   height: 100%;
@@ -28,7 +42,6 @@ body::before {
   inset: 0;
   pointer-events: none;
   opacity: 0.04;
-  mix-blend-mode: overlay;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
 }

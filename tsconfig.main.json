@@ -8,8 +8,8 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "types": ["node", "electron"],
-    "outDir": "dist-electron",
-    "rootDir": "src",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true
   },
   "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts"]
